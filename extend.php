@@ -10,7 +10,6 @@ use Flarum\Extend;
 use Flarum\Foundation\ValidationException;
 use Flarum\User\Event\Saving;
 use Flarum\User\User;
-use TacraftSociality\OauthCore\Providers\NotificationMailerProvider;
 use TacraftSociality\OauthCore\Support\FakeEmail;
 use TacraftSociality\OauthCore\Support\NotificationGuard;
 
@@ -28,8 +27,17 @@ return [
     (new Extend\Settings())
         ->default(FakeEmail::DOMAIN_SETTING, ''),
 
-    // Notification mail is never sent: everything is delivered in-site only.
-    (new Extend\ServiceProvider())->register(NotificationMailerProvider::class),
+    // Register the Symfony null transport before core's MailServiceProvider
+    // builds the mailer.
+    (new Extend\ServiceProvider())->register(MailSinkProvider::class),
+
+    // Boot-time override: runs after core's providers have bound their
+    // singletons, so the transport and notification mailer cannot be reverted.
+    (new Extend\ServiceProvider())->register(MailSinkBootProvider::class),
+
+    // Replace the core email notification driver so no SendEmailNotificationJob
+    // is ever queued. AlertNotificationDriver keeps in-site notifications alive.
+    (new Extend\ServiceProvider())->register(EmailDriverOverrideProvider::class),
 
     // The virtual address an OAuth account logs in with is never shown to the
     // player who owns it; administrators still see it, so they can support
