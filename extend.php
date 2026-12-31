@@ -30,12 +30,12 @@ return [
     (new Extend\Settings())
         ->default(FakeEmail::DOMAIN_SETTING, ''),
 
-    // Register the Symfony null transport before core's MailServiceProvider
-    // builds the mailer.
+    // Bind the guarded notification mailer (no in-site mail notifications).
     (new Extend\ServiceProvider())->register(MailSinkProvider::class),
 
-    // Boot-time override: runs after core's providers have bound their
-    // singletons, so the transport and notification mailer cannot be reverted.
+    // Boot-time override: wraps the resolved mailer transport so mail to the
+    // reserved virtual domain is dropped while real email addresses (including
+    // password resets) still go through SMTP.
     (new Extend\ServiceProvider())->register(MailSinkBootProvider::class),
 
     // Replace the core email notification driver so no SendEmailNotificationJob
