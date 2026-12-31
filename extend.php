@@ -10,6 +10,9 @@ use Flarum\Extend;
 use Flarum\Foundation\ValidationException;
 use Flarum\User\Event\Saving;
 use Flarum\User\User;
+use TacraftSociality\OauthCore\Providers\EmailDriverOverrideProvider;
+use TacraftSociality\OauthCore\Providers\MailSinkBootProvider;
+use TacraftSociality\OauthCore\Providers\MailSinkProvider;
 use TacraftSociality\OauthCore\Support\FakeEmail;
 use TacraftSociality\OauthCore\Support\NotificationGuard;
 
