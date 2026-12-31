@@ -54,7 +54,7 @@ class MailSinkBootProvider extends AbstractServiceProvider
                 }
             }
         } catch (\Throwable $e) {
-            report($e);
+            error_log('OAuth Core: failed to wrap mail transport: '.$e->getMessage());
         }
     }
 }
