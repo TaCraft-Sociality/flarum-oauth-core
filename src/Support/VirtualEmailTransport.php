@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TacraftSociality\OauthCore\Support;
 
-use Flarum\Settings\SettingsRepositoryInterface;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -13,7 +12,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
 
 /**
- * Discards only mail addressed solely to the reserved virtual email domain.
+ * Discards only mail addressed solely to the reserved virtual email pool.
  *
  * Real email addresses (including password reset mails for accounts that have
  * one) pass through to the original SMTP transport untouched.
@@ -21,14 +20,12 @@ use Symfony\Component\Mime\RawMessage;
 final class VirtualEmailTransport implements TransportInterface
 {
     public function __construct(
-        private readonly TransportInterface $inner,
-        private readonly SettingsRepositoryInterface $settings
+        private readonly TransportInterface $inner
     ) {
     }
 
     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
-        $domain = $this->domain();
         $addresses = [];
 
         if ($envelope !== null) {
@@ -43,22 +40,15 @@ final class VirtualEmailTransport implements TransportInterface
             }
         }
 
-        foreach ($addresses as $address) {
-            $email = $address instanceof Address ? $address->getAddress() : (string) $address;
-            $at = strrpos(strtolower($email), '@');
-
-            if ($at === false) {
-                continue;
-            }
-
-            $recipientDomain = rtrim(substr(strtolower($email), $at + 1), '.');
-            if ($recipientDomain !== $domain && ! str_ends_with($recipientDomain, '.'.$domain)) {
-                return $this->inner->send($message, $envelope);
-            }
-        }
-
         if ($addresses === [] || ! $message instanceof Email) {
             return $this->inner->send($message, $envelope);
+        }
+
+        foreach ($addresses as $address) {
+            $email = $address instanceof Address ? $address->getAddress() : (string) $address;
+            if (! FakeEmail::isReserved($email)) {
+                return $this->inner->send($message, $envelope);
+            }
         }
 
         return null;
@@ -67,23 +57,5 @@ final class VirtualEmailTransport implements TransportInterface
     public function __toString(): string
     {
         return (string) $this->inner;
-    }
-
-    private function domain(): string
-    {
-        try {
-            $value = $this->settings->get(FakeEmail::DOMAIN_SETTING);
-        } catch (\Throwable) {
-            $value = null;
-        }
-
-        if (is_string($value) && trim($value) !== '') {
-            $normalized = rtrim(ltrim(strtolower(trim($value)), '@'), '.');
-            if (preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $normalized) === 1) {
-                return $normalized;
-            }
-        }
-
-        return FakeEmail::LOCAL_DOMAIN;
     }
 }
