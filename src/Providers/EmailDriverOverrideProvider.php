@@ -19,6 +19,6 @@ class EmailDriverOverrideProvider extends AbstractServiceProvider
 {
     public function boot(): void
     {
-        NotificationSyncer::addNotificationDriver('email', new InSiteOnlyEmailDriver($this->container));
+        NotificationSyncer::addNotificationDriver('email', new InSiteOnlyEmailDriver());
     }
 }
